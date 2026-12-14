@@ -18,6 +18,10 @@ The public adapter now builds the draft and inspector from one detector pass. Fo
 
 Check the recorded counts and source hashes offline with `python3 -BS scripts/verify_context.py`. The verifier requires no models or corpus.
 
+### Optional Transformer experiment
+
+On a separate internal split of the 639 development documents, adding a four-head Transformer encoder reduced mean exact F1 from 41.04% to 33.42% across three paired seeds. The [development note](artifacts/development-attention/REPORT.md) publishes all six runs and a standard-library verifier. These classifiers score six types before production rules. The public detector is unchanged.
+
 ## Historical external evaluation
 
 A [fixed external synthetic evaluation](artifacts/external-synthetic-v1-run1/REPORT.md)
