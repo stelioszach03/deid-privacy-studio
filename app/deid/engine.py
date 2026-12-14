@@ -101,7 +101,7 @@ class DeidEngine:
                     return self.policy_map[k]
         return self.default_policy
 
-    def deidentify(self, text: str, lang_hint: Optional[str] = None) -> Dict:
+    def deidentify(self, text: str, lang_hint: Optional[str] = None, *, review: bool = False) -> Dict:
         settings = get_settings()
         if text is None:
             text = ""
@@ -111,15 +111,15 @@ class DeidEngine:
             )
 
         t0 = perf_counter()
-        entities = detect_entities(text, lang_hint=lang_hint)
+        entities = detect_entities(text, lang_hint=lang_hint, contextual=True)
 
         # Ensure non-overlapping spans, sorted by start
-        spans = sorted(((e.start, e.end, e.label, e.text) for e in entities), key=lambda x: x[0])
-        merged: List[Tuple[int, int, str, str]] = []
+        spans = sorted(((e.start, e.end, e.label, e.text, e.detector) for e in entities), key=lambda x: x[0])
+        merged: List[Tuple[int, int, str, str, str]] = []
         last_end = -1
-        for s, e, label, txt in spans:
+        for s, e, label, txt, detector in spans:
             if s >= last_end:
-                merged.append((s, e, label, txt))
+                merged.append((s, e, label, txt, detector))
                 last_end = e
             else:
                 # Overlap: skip lower-priority span (detect_entities already resolves priority)
@@ -129,7 +129,7 @@ class DeidEngine:
         result_parts: List[str] = []
         last = 0
         results_meta: List[Dict] = []
-        for start, end, label, value in merged:
+        for start, end, label, value, detector in merged:
             result_parts.append(text[last:start])
             action = self._resolve_policy(label)
             canon = _canonical_label(label)
@@ -147,6 +147,7 @@ class DeidEngine:
                 "label": label,
                 "span": [start, end],
                 "action": action,
+                **({"detector": detector, "replacement": replacement} if review else {}),
             })
             last = end
 
